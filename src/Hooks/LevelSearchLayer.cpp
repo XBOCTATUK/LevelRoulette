@@ -12,7 +12,7 @@ class $modify(LevelSearchLayer) {
 
 		auto logo = createModLogo(Mod::get());
 		auto rouletteBtnSpr = CircleButtonSprite::create(
-			logo, CircleBaseColor::Green, CircleBaseSize::Medium
+			logo, CircleBaseColor::Green, CircleBaseSize::Small
 		);
 
 		auto rouletteBtn = CCMenuItemExt::createSpriteExtra(

@@ -33,6 +33,8 @@ protected:
 
 	geode::ListenerHandle m_currentListListener;
 	geode::ListenerHandle m_updateCurrentListListener;
+	geode::ListenerHandle m_spinListener;
+	geode::ListenerHandle m_endSpinListener;
 
 	bool init() override;
 	void loadCurrentList();

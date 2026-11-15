@@ -1,6 +1,6 @@
 #include <Geode/modify/LevelInfoLayer.hpp>
 #include "../Popups/ListSelectPopup/ListSelectPopup.hpp"
-#include "../Utils/DifficultyFromLevel.hpp"
+#include "../Utils/DifficultyUtils.hpp"
 
 using namespace geode::prelude;
 
@@ -13,7 +13,7 @@ class $modify(LevelInfoLayer) {
 
 		auto logo = createModLogo(Mod::get());
 		auto rouletteBtnSpr = CircleButtonSprite::create(
-			logo, CircleBaseColor::Green, CircleBaseSize::Small
+			logo, CircleBaseColor::Green, CircleBaseSize::Medium
 		);
 
 		auto rouletteBtn = CCMenuItemExt::createSpriteExtra(

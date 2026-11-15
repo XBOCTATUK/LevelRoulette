@@ -1,4 +1,5 @@
 #include "RouletteLevelCell.hpp"
+#include "../../Utils/DifficultyUtils.hpp"
 
 using namespace geode::prelude;
 
@@ -29,15 +30,28 @@ bool TailyUI::RouletteLevelCell::init(const LevelData& levelData, float width, b
 		m_bg, Anchor::Center, {}
 	);
 
+	m_difficultySpr = CCSprite::createWithSpriteFrameName(
+		Utils::getDifficultyIcon(levelData.difficulty, false)
+	);
+	m_difficultySpr->setScale(
+		(getContentHeight() - 8.0f) / m_difficultySpr->getContentHeight()
+	);
+	addChildAtPosition(
+		m_difficultySpr, Anchor::Left,
+		{ m_difficultySpr->getScaledContentWidth() / 2.0f + 5.0f, 0.0f }
+	);
+
 	m_levelName = Label::create(
 		levelData.levelName, "bigFont.fnt"
 	);
-	m_levelName->setLimitLabelWidth(width - (showButtons ? 45.0f : 10.0f), 0.45f, 0.35f);
+	m_levelName->setLimitLabelWidth(
+		width - m_difficultySpr->getScaledContentWidth() - (showButtons ? 50.0f : 15.0f), 0.45f, 0.25f
+	);
 	m_levelName->setAnchorPoint({ 0.0f, 1.0f });
 	m_levelName->setID("level-name");
 	addChildAtPosition(
 		m_levelName, Anchor::TopLeft,
-		{ 5.0f, -2.0f }
+		{ m_difficultySpr->getScaledContentWidth() + 10.0f, -2.0f }
 	);
 
 	m_creatorName = Label::create(
@@ -48,7 +62,7 @@ bool TailyUI::RouletteLevelCell::init(const LevelData& levelData, float width, b
 	m_creatorName->setID("creator-name");
 	addChildAtPosition(
 		m_creatorName, Anchor::BottomLeft,
-		{ 5.0f, 3.0f }
+		{ m_difficultySpr->getScaledContentWidth() + 10.0f, 3.0f }
 	);
 
 	if (!showButtons) return true;
@@ -83,6 +97,6 @@ bool TailyUI::RouletteLevelCell::init(const LevelData& levelData, float width, b
 	return true;
 }
 
-void TailyUI::RouletteLevelCell::setCheckCallback(geode::Function<void(int, bool)> checkCallback) {
+void TailyUI::RouletteLevelCell::setCheckCallback(Function<void(int, bool)> checkCallback) {
 	m_checkCallback = std::move(checkCallback);
 }

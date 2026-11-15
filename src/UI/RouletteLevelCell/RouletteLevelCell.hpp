@@ -12,6 +12,7 @@ namespace TailyUI {
 		geode::Function<void(int levelID, bool checked)> m_checkCallback = nullptr;
 
 		geode::NineSlice* m_bg = nullptr;
+		cocos2d::CCSprite* m_difficultySpr = nullptr;
 		geode::Label* m_levelName = nullptr;
 		geode::Label* m_creatorName = nullptr;
 

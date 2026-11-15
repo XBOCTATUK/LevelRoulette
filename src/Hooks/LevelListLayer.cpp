@@ -1,7 +1,7 @@
 #include <Geode/modify/LevelListLayer.hpp>
 #include "../Popups/ListSelectPopup/ListSelectPopup.hpp"
 #include "../Models/LevelData.hpp"
-#include "../Utils/DifficultyFromLevel.hpp"
+#include "../Utils/DifficultyUtils.hpp"
 
 using namespace geode::prelude;
 

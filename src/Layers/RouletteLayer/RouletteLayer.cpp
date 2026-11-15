@@ -4,6 +4,8 @@
 #include "../../UI/RouletteLevelCell/RouletteLevelCell.hpp"
 #include "../../Events/CurrentListEvent.hpp"
 #include "../../Events/UpdateCurrentListEvent.hpp"
+#include "../../Events/SpinEvent.hpp"
+#include "../../Events/EndSpinEvent.hpp"
 
 using namespace geode::prelude;
 using namespace TailyUI;
@@ -81,7 +83,7 @@ bool RouletteLayer::init() {
 
 	m_mainContent->updateLayout();
 
-	m_fortuneWheel = FortuneWheel::create();
+	m_fortuneWheel = FortuneWheel::create({});
 	m_fortuneWheel->setID("fortune-wheel");
 	m_leftContent->addChildAtPosition(
 		m_fortuneWheel, Anchor::Center, { 0.0f, -21.0f }
@@ -157,7 +159,7 @@ bool RouletteLayer::init() {
 
 	m_spinBtn = CCMenuItemExt::createSpriteExtra(
 		spinBtnSpr, [this](auto) {
-
+			m_fortuneWheel->spin();
 		}
 	);
 	m_spinBtn->setID("spin-button");
@@ -208,7 +210,7 @@ bool RouletteLayer::init() {
 	m_selectedListLabel->setVisible(false);
 	m_selectedListLabel->setID("level-list-name");
 	m_levelListMenu->addChildAtPosition(
-		m_selectedListLabel, Anchor::Top, { 0.0f, -23.0f }
+		m_selectedListLabel, Anchor::Top, { 0.0f, -20.0f }
 	);
 
 	auto selectListBtnSpr = CCSprite::createWithSpriteFrameName("GJ_viewListsBtn_001.png");
@@ -224,14 +226,14 @@ bool RouletteLayer::init() {
 		m_selectListBtn, Anchor::TopRight, { -8.0f, -8.0f }
 	);
 
-	m_levelScroll = ScrollLayer::create(m_levelListMenu->getContentSize() - ccp(20.0f, 50.0f));
+	m_levelScroll = ScrollLayer::create(m_levelListMenu->getContentSize() - ccp(20.0f, 45.0f));
 	m_levelScroll->ignoreAnchorPointForPosition(false);
 	m_levelScroll->m_contentLayer->setLayout(
 		ScrollLayer::createDefaultListLayout()
 	);
 	m_levelScroll->setID("level-scroll");
 	m_levelListMenu->addChildAtPosition(
-		m_levelScroll, Anchor::Center, { 0.0f, -15.0f }
+		m_levelScroll, Anchor::Center, { 0.0f, -12.0f }
 	);
 
 	m_noListLabel = Label::create(
@@ -262,6 +264,19 @@ bool RouletteLayer::init() {
 			scrollContent->setPositionY(
 				topY + std::clamp(scrollOffset, 0.0f, std::max(-topY, 0.0f))
 			);
+		}
+	);
+
+	m_spinListener = SpinEvent().listen(
+		[this](const LevelData& levelData) {
+			m_levelName->setString(levelData.levelName.c_str());
+			m_creatorName->setString(levelData.creatorName.c_str());
+		}
+	);
+
+	m_endSpinListener = EndSpinEvent().listen(
+		[this](const LevelData& levelData) {
+			
 		}
 	);
 
@@ -296,6 +311,8 @@ void RouletteLayer::loadCurrentList() {
 	
 	m_levelScroll->m_contentLayer->updateLayout();
 	m_levelScroll->scrollToTop();
+
+	m_fortuneWheel->setLevels(currentList->levels);
 }
 
 void RouletteLayer::keyBackClicked() {

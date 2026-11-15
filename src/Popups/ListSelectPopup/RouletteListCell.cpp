@@ -188,6 +188,6 @@ bool RouletteListCell::init(const RouletteList& listData, float width, const std
 	return true;
 }
 
-void RouletteListCell::setCheckCallback(geode::Function<void(int listID, bool checked)> checkCallback) {
+void RouletteListCell::setCheckCallback(Function<void(int listID, bool checked)> checkCallback) {
 	m_checkCallback = std::move(checkCallback);
 }

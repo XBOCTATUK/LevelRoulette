@@ -2,7 +2,7 @@
 
 using namespace geode::prelude;
 
-InputPopup* InputPopup::create(const std::string& title, const std::string& text, const std::string& btnText, geode::Function<void(std::string)> callback) {
+InputPopup* InputPopup::create(const std::string& title, const std::string& text, const std::string& btnText, Function<void(std::string)> callback) {
 	auto ret = new InputPopup();
 	if (ret && ret->init(title, text, btnText, std::move(callback))) {
 		ret->autorelease();
@@ -12,7 +12,7 @@ InputPopup* InputPopup::create(const std::string& title, const std::string& text
 	return nullptr;
 }
 
-bool InputPopup::init(const std::string& title, const std::string& text, const std::string& btnText, geode::Function<void(std::string)> callback) {
+bool InputPopup::init(const std::string& title, const std::string& text, const std::string& btnText, Function<void(std::string)> callback) {
 	if (!Popup::init(300.0f, 120.0f)) return false;
 
 	setTitle(title);

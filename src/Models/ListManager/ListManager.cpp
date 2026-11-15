@@ -1,6 +1,6 @@
 #include "ListManager.hpp"
 #include <Geode/utils/file.hpp>
-#include "../../Utils/DifficultyFromLevel.hpp"
+#include "../../Utils/DifficultyUtils.hpp"
 #include "../../Events/CurrentListEvent.hpp"
 #include "../../Events/UpdateCurrentListEvent.hpp"
 #include "../../Events/UpdateListScrollEvent.hpp"
