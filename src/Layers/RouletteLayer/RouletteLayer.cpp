@@ -276,7 +276,34 @@ bool RouletteLayer::init() {
 
 	m_endSpinListener = EndSpinEvent().listen(
 		[this](const LevelData& levelData) {
-			
+			if (m_levelPreview) {
+				m_levelPreview->removeFromParent();
+			}
+
+			m_levelPreview = TailyUI::RouletteLevelPreview::create(
+				"roulette-level", 356.0f, 90.0f
+			);
+			if (!m_levelPreview) return;
+
+			m_levelPreview->loadFromID(levelData.levelID);
+			m_levelPreview->setScale(0.0f);
+			m_levelPreview->setPosition(m_fortuneWheel->getPosition());
+			m_leftContent->addChild(m_levelPreview);
+
+			float levelPreviewScale = std::min(
+				1.0f,
+				(m_leftContent->getContentWidth() - 40.0f) / m_levelPreview->getContentWidth()
+			);
+
+			auto scaleFortuneWhellDown = CCEaseExponentialOut::create(
+				CCScaleTo::create(0.5f, 0.0f)
+			);
+			auto scaleLevelPreviewUp = CCEaseExponentialOut::create(
+				CCScaleTo::create(0.5f, levelPreviewScale)
+			);
+
+			m_fortuneWheel->runAction(scaleFortuneWhellDown);
+			m_levelPreview->runAction(scaleLevelPreviewUp);
 		}
 	);
 

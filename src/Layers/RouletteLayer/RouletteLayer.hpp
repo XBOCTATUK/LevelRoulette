@@ -1,6 +1,7 @@
 #pragma once
 
 #include "../../UI/FortuneWheel/FortuneWheel.hpp"
+#include "../../UI/RouletteLevelPreview/RouletteLevelPreview.hpp"
 #include "../../UI/RepeatBG/RepeatBG.hpp"
 
 class RouletteLayer : public cocos2d::CCLayer {
@@ -15,6 +16,7 @@ protected:
 	cocos2d::CCNode* m_rightContent = nullptr;
 
 	TailyUI::FortuneWheel* m_fortuneWheel = nullptr;
+	TailyUI::RouletteLevelPreview* m_levelPreview = nullptr;
 	geode::NineSlice* m_levelBG = nullptr;
 	geode::Label* m_levelName = nullptr;
 	geode::Label* m_creatorName = nullptr;

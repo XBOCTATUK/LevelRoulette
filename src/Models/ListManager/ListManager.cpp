@@ -1,5 +1,6 @@
 #include "ListManager.hpp"
 #include <Geode/utils/file.hpp>
+#include <asp/fs/fs.hpp>
 #include "../../Utils/DifficultyUtils.hpp"
 #include "../../Events/CurrentListEvent.hpp"
 #include "../../Events/UpdateCurrentListEvent.hpp"
@@ -12,7 +13,7 @@ using namespace geode::prelude;
 Result<matjson::Value> ListManager::getData() {
 	auto listsPath = Mod::get()->getPersistentDir() / "lists.json";
 
-	if (!std::filesystem::exists(listsPath)) {
+	if (!listsPath.exists()) {
 		return Ok(matjson::Value::object());
 	}
 
@@ -279,7 +280,7 @@ void ListManager::importLists() {
 				.files = { "*.json" },
 			}}
 		}),
-		[](Result<std::optional<std::filesystem::path>> pickResult) {
+		[](Result<std::optional<asp::fs::Path>> pickResult) {
 			if (pickResult.isErr()) {
 				log::error("Failed to open the file picker: {}", pickResult.unwrapErr());
 
@@ -415,7 +416,7 @@ void ListManager::exportLists(const std::unordered_set<int>& listIDs) {
 				.files = { "*.json" },
 			}}
 		}),
-		[listsToExport = std::move(listsToExport)](Result<std::optional<std::filesystem::path>> pickResult) {
+		[listsToExport = std::move(listsToExport)](Result<std::optional<asp::fs::Path>> pickResult) {
 			if (pickResult.isErr()) {
 				log::error("Failed to open the file picker: {}", pickResult.unwrapErr());
 
@@ -431,7 +432,7 @@ void ListManager::exportLists(const std::unordered_set<int>& listIDs) {
 			if (!pickResult.unwrap().has_value()) return;
 
 			auto path = pickResult.unwrap().value();
-			if (path.extension() != ".json") path += ".json";
+			if (path.extension() != "json") path += ".json";
 
 			auto exportData = matjson::makeObject({
 				{ "fileVersion", 2 },
@@ -460,16 +461,15 @@ void ListManager::exportLists(const std::unordered_set<int>& listIDs) {
 }
 
 bool ListManager::saveBackup(const std::string& backupName) {
-	auto listsPath = Mod::get()->getPersistentDir() / "lists.json";
-	auto backupPath = Mod::get()->getPersistentDir() / backupName;
+    auto listsPath = Mod::get()->getPersistentDir() / "lists.json";
+    auto backupPath = Mod::get()->getPersistentDir() / backupName;
 
-	std::error_code errorCode;
-	std::filesystem::copy_file(listsPath, backupPath, errorCode);
-	if (errorCode) {
-		log::error("Failed to create backup: {}", errorCode.message());
-	}
+    auto result = asp::fs::copy(listsPath, backupPath);
+    if (result.isErr()) {
+        log::error("Failed to create backup: {}", result.unwrapErr().message());
+    }
 
-	return !errorCode;
+    return result.isOk();
 }
 
 void ListManager::migrateData(const matjson::Value& data) {
