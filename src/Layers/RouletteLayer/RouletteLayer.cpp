@@ -268,14 +268,14 @@ bool RouletteLayer::init() {
 	);
 
 	m_spinListener = SpinEvent().listen(
-		[this](const LevelData& levelData) {
-			m_levelName->setString(levelData.levelName.c_str());
-			m_creatorName->setString(levelData.creatorName.c_str());
+		[this](const RouletteLevel& level) {
+			m_levelName->setString(level.levelName.c_str());
+			m_creatorName->setString(level.creatorName.c_str());
 		}
 	);
 
 	m_endSpinListener = EndSpinEvent().listen(
-		[this](const LevelData& levelData) {
+		[this](const RouletteLevel& level) {
 			if (m_levelPreview) {
 				m_levelPreview->removeFromParent();
 			}
@@ -285,7 +285,7 @@ bool RouletteLayer::init() {
 			);
 			if (!m_levelPreview) return;
 
-			m_levelPreview->loadFromID(levelData.levelID);
+			m_levelPreview->loadFromID(level.levelID);
 			m_levelPreview->setScale(0.0f);
 			m_levelPreview->setPosition(m_fortuneWheel->getPosition());
 			m_leftContent->addChild(m_levelPreview);
@@ -316,9 +316,18 @@ bool RouletteLayer::init() {
 }
 
 void RouletteLayer::loadCurrentList() {
+	if (m_fortuneWheel->isSpinning()) {
+		FLAlertLayer::create(
+			"Wheel is spinning",
+			"Wait until the wheel finishes spinning.",
+			"Ok"
+		)->show();
+
+		return;
+	}
 	m_levelScroll->m_contentLayer->removeAllChildren();
 
-	auto currentList = ListManager::getCurrentList();
+	auto currentList = ListManager::get()->getCurrentList();
 	if (!currentList) {
 		m_noListLabel->setVisible(true);
 		m_selectedListLabel->setVisible(false);
@@ -329,9 +338,9 @@ void RouletteLayer::loadCurrentList() {
 	m_selectedListLabel->setString(currentList->name.c_str());
 	m_selectedListLabel->setVisible(true);
 
-	for (const auto& levelData : currentList->levels) {
+	for (const auto& level : currentList->levels) {
 		auto levelCell = TailyUI::RouletteLevelCell::create(
-			levelData, m_levelScroll->getContentWidth()
+			level, m_levelScroll->getContentWidth()
 		);
 		m_levelScroll->m_contentLayer->addChild(levelCell);
 	}

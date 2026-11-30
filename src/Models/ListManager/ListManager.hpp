@@ -4,43 +4,48 @@
 
 class ListManager {
 public:
-	static const std::map<int, RouletteList>& getLists();
-	static RouletteList* getList(int listID);
+	static ListManager* get();
 
-	static RouletteList* getCurrentList();
-	static void setCurrentList(int listID);
-	static bool isCurrentList(int listID);
+	ListManager(const ListManager&) = delete;
+    ListManager& operator=(const ListManager&) = delete;
 
-	static int createList(const std::string& listName);
-	static void renameList(int listID, const std::string& newListName);
-	static void removeList(int listID);
-	static void removeLists(std::unordered_set<int> listIDs);
+	const std::map<int, RouletteList>& getLists();
+	RouletteList* getList(int listID);
 
-	static void addLevelToList(int listID, GJGameLevel* level);
-	static void addLevelToList(int listID, const LevelData& levelData);
-	static void addLevelsToList(int listID, const std::vector<GJGameLevel*>& levels);
-	static void addLevelsToList(int listID, const std::vector<LevelData>& levels);
+	RouletteList* getCurrentList();
+	void setCurrentList(int listID);
+	bool isCurrentList(int listID);
 
-	static void removeLevelFromList(int listID, int levelID);
-	static void removeLevelsFromList(int listID, std::unordered_set<int> levelIDs);
+	int createList(const std::string& listName);
+	void renameList(int listID, const std::string& newListName);
+	void removeList(int listID);
+	void removeLists(std::unordered_set<int> listIDs);
 
-	static void importLists();
-	static void exportLists(const std::unordered_set<int>& listIDs);
+	void addLevelToList(int listID, GJGameLevel* level);
+	void addLevelToList(int listID, const RouletteLevel& level);
+	void addLevelsToList(int listID, const std::vector<GJGameLevel*>& levels);
+	void addLevelsToList(int listID, const std::vector<RouletteLevel>& levels);
+
+	void removeLevelFromList(int listID, int levelID);
+	void removeLevelsFromList(int listID, std::unordered_set<int> levelIDs);
+
+	void importLists();
+	void exportLists(const std::unordered_set<int>& listIDs);
 
 private:
-	static geode::Result<matjson::Value> getData();
-	static bool saveData(const matjson::Value& data, const std::string& fileName = "lists.json");
-	static bool load();
-	static bool save();
-	static bool saveBackup(const std::string& backupName);
-	static void migrateData(const matjson::Value& data);
-	static void markBroken(const std::string& reason);
-	static void notifyLevelsChanged(int listID);
+	ListManager() = default;
 
-	static inline bool s_isLoaded = false;
-	static inline std::map<int, RouletteList> s_lists;
-	static inline int s_currentListID = 0;
-	static inline int s_lastID = 0;
+	bool load();
+	bool save();
+	bool saveBackup(const std::string& backupName);
+	void migrateData(const matjson::Value& data);
+	void markBroken(const std::string& reason);
+	void notifyLevelsChanged(int listID);
 
-	static inline bool s_isBroken = false;
+	std::map<int, RouletteList> m_lists;
+	int m_currentListID = 0;
+	int m_lastID = 0;
+	
+	bool m_isLoaded = false;
+	bool m_isBroken = false;
 };

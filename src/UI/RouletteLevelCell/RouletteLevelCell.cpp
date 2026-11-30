@@ -4,9 +4,9 @@
 using namespace geode::prelude;
 
 namespace TailyUI {
-	RouletteLevelCell* RouletteLevelCell::create(const LevelData& levelData, float width, bool showButtons) {
+	RouletteLevelCell* RouletteLevelCell::create(const RouletteLevel& level, float width, bool showButtons) {
 		auto ret = new RouletteLevelCell();
-		if (ret->init(levelData, width, showButtons)) {
+		if (ret->init(level, width, showButtons)) {
 			ret->autorelease();
 			return ret;
 		}
@@ -14,7 +14,7 @@ namespace TailyUI {
 		return nullptr;
 	}
 
-	bool RouletteLevelCell::init(const LevelData& levelData, float width, bool showButtons) {
+	bool RouletteLevelCell::init(const RouletteLevel& level, float width, bool showButtons) {
 		if (!CCNode::init()) return false;
 
 		setContentSize({ width, 32.0f });
@@ -32,7 +32,7 @@ namespace TailyUI {
 		);
 
 		m_difficultySpr = CCSprite::createWithSpriteFrameName(
-			Utils::getDifficultyIcon(levelData.difficulty, false)
+			Utils::getDifficultyIcon(level.difficulty, false)
 		);
 		m_difficultySpr->setScale(
 			(getContentHeight() - 8.0f) / m_difficultySpr->getContentHeight()
@@ -43,7 +43,7 @@ namespace TailyUI {
 		);
 
 		m_levelName = Label::create(
-			levelData.levelName, "bigFont.fnt"
+			level.levelName, "bigFont.fnt"
 		);
 		m_levelName->setLimitLabelWidth(
 			width - m_difficultySpr->getScaledContentWidth() - (showButtons ? 50.0f : 15.0f), 0.45f, 0.25f
@@ -56,7 +56,7 @@ namespace TailyUI {
 		);
 
 		m_creatorName = Label::create(
-			levelData.creatorName, "goldFont.fnt"
+			level.creatorName, "goldFont.fnt"
 		);
 		m_creatorName->setScale(0.4f);
 		m_creatorName->setAnchorPoint({ 0.0f, 0.0f });
@@ -69,9 +69,9 @@ namespace TailyUI {
 		if (!showButtons) return true;
 
 		m_checkToggler = CCMenuItemExt::createTogglerWithStandardSprites(
-			0.6f, [this, &levelData](CCMenuItemToggler* self) {
+			0.6f, [this, &level](CCMenuItemToggler* self) {
 				if (m_checkCallback) {
-					m_checkCallback(levelData.levelID, !self->isToggled());
+					m_checkCallback(level.levelID, !self->isToggled());
 				}
 			}
 		);

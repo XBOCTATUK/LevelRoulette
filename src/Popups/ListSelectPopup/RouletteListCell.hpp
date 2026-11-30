@@ -4,7 +4,7 @@
 
 class RouletteListCell : public cocos2d::CCNode {
 public:
-	static RouletteListCell* create(const RouletteList& listData, float width, const std::vector<LevelData>& levelsToAdd = {});
+	static RouletteListCell* create(const RouletteList& listData, float width, const std::vector<RouletteLevel>& levelsToAdd = {});
 	void setCheckCallback(geode::Function<void(int listID, bool checked)> checkCallback);
 	
 protected:
@@ -24,5 +24,5 @@ protected:
 	geode::ListenerHandle m_currentListListener;
 	geode::ListenerHandle m_updateCellListener;
 	
-	bool init(const RouletteList& listData, float width, const std::vector<LevelData>& levelsToAdd);
+	bool init(const RouletteList& listData, float width, const std::vector<RouletteLevel>& levelsToAdd);
 };

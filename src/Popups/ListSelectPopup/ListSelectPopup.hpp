@@ -1,10 +1,10 @@
 #pragma once
 
-#include "../../Models/LevelData.hpp"
+#include "../../Models/RouletteLevel.hpp"
 
 class ListSelectPopup : public geode::Popup {
 public:
-	static ListSelectPopup* create(const std::vector<LevelData>& levelsToAdd = {});
+	static ListSelectPopup* create(const std::vector<RouletteLevel>& levelsToAdd = {});
 
 protected:
 	cocos2d::CCLayerColor* m_scrollBG = nullptr;
@@ -21,6 +21,6 @@ protected:
 	std::unordered_set<int> m_checkedListIDs;
 	geode::ListenerHandle m_updateScrollListener;
 
-	bool init(const std::vector<LevelData>& levelsToAdd);
-	void loadLists(const std::vector<LevelData>& levelsToAdd);
+	bool init(const std::vector<RouletteLevel>& levelsToAdd);
+	void loadLists(const std::vector<RouletteLevel>& levelsToAdd);
 };

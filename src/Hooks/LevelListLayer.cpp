@@ -1,25 +1,25 @@
 #include <Geode/modify/LevelListLayer.hpp>
 #include "../Popups/ListSelectPopup/ListSelectPopup.hpp"
-#include "../Models/LevelData.hpp"
+#include "../Models/RouletteLevel.hpp"
 #include "../Utils/DifficultyUtils.hpp"
 
 using namespace geode::prelude;
 
 class $modify(LevelListLayer) {
     struct Fields {
-        std::vector<LevelData> m_levelsToAdd{};
+        std::vector<RouletteLevel> m_levelsToAdd{};
     };
 
     void loadLevelsFinished(CCArray* levels, char const* key, int type) {
         LevelListLayer::loadLevelsFinished(levels, key, type);
         
         for (const auto& level : CCArrayExt<GJGameLevel*>(levels)) {
-            LevelData levelData{
+            RouletteLevel rouletteLevel{
                 level->m_levelID, level->m_levelName,
                 level->m_creatorName, Utils::difficultyFromLevel(level)
             };
 
-            m_fields->m_levelsToAdd.push_back(levelData);
+            m_fields->m_levelsToAdd.push_back(rouletteLevel);
         }
     }
 

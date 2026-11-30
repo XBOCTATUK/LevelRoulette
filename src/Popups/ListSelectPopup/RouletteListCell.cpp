@@ -7,9 +7,9 @@
 
 using namespace geode::prelude;
 
-RouletteListCell* RouletteListCell::create(const RouletteList& listData, float width, const std::vector<LevelData>& levelsToAdd) {
+RouletteListCell* RouletteListCell::create(const RouletteList& list, float width, const std::vector<RouletteLevel>& levelsToAdd) {
 	auto ret = new RouletteListCell();
-	if (ret->init(listData, width, levelsToAdd)) {
+	if (ret->init(list, width, levelsToAdd)) {
 		ret->autorelease();
 		return ret;
 	}
@@ -17,7 +17,7 @@ RouletteListCell* RouletteListCell::create(const RouletteList& listData, float w
 	return nullptr;
 }
 
-bool RouletteListCell::init(const RouletteList& listData, float width, const std::vector<LevelData>& levelsToAdd) {
+bool RouletteListCell::init(const RouletteList& list, float width, const std::vector<RouletteLevel>& levelsToAdd) {
 	if (!CCNode::init()) return false;
 
 	setContentSize({ width, 32.0f });
@@ -35,7 +35,7 @@ bool RouletteListCell::init(const RouletteList& listData, float width, const std
 	);
 
 	m_listName = Label::create(
-		listData.name, "bigFont.fnt"
+		list.name, "bigFont.fnt"
 	);
 	m_listName->setLimitLabelWidth(200.0f, 0.45f, 0.3f);
 	m_listName->setAnchorPoint({ 0.0f, 1.0f });
@@ -45,9 +45,9 @@ bool RouletteListCell::init(const RouletteList& listData, float width, const std
 		{ 5.0f, -2.0f }
 	);
 
-	auto levelCountStr = listData.levels.empty()
+	auto levelCountStr = list.levels.empty()
 	? "Empty list"
-	: fmt::format("{} level{}", listData.levels.size(), listData.levels.size() == 1 ? "" : "s");
+	: fmt::format("{} level{}", list.levels.size(), list.levels.size() == 1 ? "" : "s");
 
 	m_levelCount = Label::create(
 		levelCountStr, "goldFont.fnt"
@@ -61,9 +61,9 @@ bool RouletteListCell::init(const RouletteList& listData, float width, const std
 	);
 
 	m_checkToggler = CCMenuItemExt::createTogglerWithStandardSprites(
-		0.6f, [this, &listData](CCMenuItemToggler* self) {
+		0.6f, [this, &list](CCMenuItemToggler* self) {
 			if (m_checkCallback) {
-				m_checkCallback(listData.id, !self->isToggled());
+				m_checkCallback(list.id, !self->isToggled());
 			}
 		}
 	);
@@ -75,12 +75,12 @@ bool RouletteListCell::init(const RouletteList& listData, float width, const std
 	);
 
 	m_renameBtn = CCMenuItemExt::createSpriteExtra(
-		renameBtnSpr, [this, &listData](auto) {
+		renameBtnSpr, [this, &list](auto) {
 			auto inputPopup = InputPopup::create(
-				"Rename list", listData.name, "Set",
-				[this, &listData](std::string newListName) {
-					auto oldListName = listData.name;
-					ListManager::renameList(listData.id, newListName);
+				"Rename list", list.name, "Set",
+				[this, &list](std::string newListName) {
+					auto oldListName = list.name;
+					ListManager::get()->renameList(list.id, newListName);
 
 					Notification::create(
 						fmt::format("Renamed '{}' to '{}'", oldListName, newListName),
@@ -95,8 +95,8 @@ bool RouletteListCell::init(const RouletteList& listData, float width, const std
 	m_renameBtn->setID("rename-button");
 
 	m_levelListBtn = CCMenuItemExt::createSpriteExtraWithFrameName(
-		"GJ_viewListsBtn_001.png", 0.57f, [this, &listData](auto) {
-			LevelListPopup::create(listData)->show();
+		"GJ_viewListsBtn_001.png", 0.57f, [this, &list](auto) {
+			LevelListPopup::create(list)->show();
 		}
 	);
 	m_levelListBtn->setID("level-list-button");
@@ -109,9 +109,9 @@ bool RouletteListCell::init(const RouletteList& listData, float width, const std
 
 		m_useToggler = CCMenuItemExt::createToggler(
 			inUseBtnSpr, useBtnSpr,
-			[this, &listData](CCMenuItemToggler* self) {
+			[this, &list](CCMenuItemToggler* self) {
 				if (!self->isToggled()) {
-					ListManager::setCurrentList(listData.id);
+					ListManager::get()->setCurrentList(list.id);
 
 					Notification::create(
 						"List selected",
@@ -120,7 +120,7 @@ bool RouletteListCell::init(const RouletteList& listData, float width, const std
 				}
 			}
 		);
-		m_useToggler->toggle(ListManager::isCurrentList(listData.id));
+		m_useToggler->toggle(ListManager::get()->isCurrentList(list.id));
 		m_useToggler->setID("use-toggler");
 
 		m_btnMenu = CCMenu::create(
@@ -134,8 +134,8 @@ bool RouletteListCell::init(const RouletteList& listData, float width, const std
 		);
 
 		m_addLevelsBtn = CCMenuItemExt::createSpriteExtra(
-			addLevelsBtnSpr, [this, &listData, levelsToAdd](auto) {
-				ListManager::addLevelsToList(listData.id, levelsToAdd);
+			addLevelsBtnSpr, [this, &list, levelsToAdd](auto) {
+				ListManager::get()->addLevelsToList(list.id, levelsToAdd);
 
 				Notification::create(
 					fmt::format("Level{} added", levelsToAdd.size() == 1 ? "" : "s"),
@@ -167,20 +167,20 @@ bool RouletteListCell::init(const RouletteList& listData, float width, const std
 
 	if (levelsToAdd.empty()) {	
 		m_currentListListener = CurrentListEvent().listen(
-			[this, ownListID = listData.id](int listID) {
+			[this, ownListID = list.id](int listID) {
 				m_useToggler->toggle(ownListID == listID);
 				m_useToggler->setEnabled(ownListID != listID);
 			}
 		);
 	}
 
-	m_updateCellListener = UpdateListCellEvent(listData.id).listen(
-		[this, &listData]() {
-			auto levelCountStr = listData.levels.empty()
+	m_updateCellListener = UpdateListCellEvent(list.id).listen(
+		[this, &list]() {
+			auto levelCountStr = list.levels.empty()
 			? "Empty list"
-			: fmt::format("{} level{}", listData.levels.size(), listData.levels.size() == 1 ? "" : "s");
+			: fmt::format("{} level{}", list.levels.size(), list.levels.size() == 1 ? "" : "s");
 
-			m_listName->setString(listData.name.c_str());
+			m_listName->setString(list.name.c_str());
 			m_levelCount->setString(levelCountStr.c_str());
 		}
 	);

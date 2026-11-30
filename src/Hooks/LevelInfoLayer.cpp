@@ -18,12 +18,12 @@ class $modify(LevelInfoLayer) {
 
 		auto rouletteBtn = CCMenuItemExt::createSpriteExtra(
 			rouletteBtnSpr, [this, level](auto) {
-                LevelData levelData{
+                RouletteLevel rouletteLevel{
                     level->m_levelID, level->m_levelName,
                     level->m_creatorName, Utils::difficultyFromLevel(level)
                 };
 
-                ListSelectPopup::create({ levelData })->show();
+                ListSelectPopup::create({ rouletteLevel })->show();
 			}
 		);
         rouletteBtn->_setZOrder(1);

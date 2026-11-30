@@ -25,11 +25,11 @@ namespace TailyUI {
         origBG->setVisible(false);
 
         m_bg = NineSlice::create("GJ_square01.png");
-        m_bg->setContentSize(origBG->getContentSize());
+        m_bg->setContentSize(origBG->getContentSize() + ccp(4.0f, 4.0f));
         m_bg->setZOrder(-1);
         addChildAtPosition(m_bg, Anchor::Center, {});
 
-        m_loadingSpinner = LoadingSpinner::create(32.0f);
+        m_loadingSpinner = LoadingSpinner::create(40.0f);
         addChildAtPosition(m_loadingSpinner, Anchor::Center, {});
 
         m_mainLayer->setPosition({ 0.0f, 0.0f });
@@ -61,6 +61,8 @@ namespace TailyUI {
         auto level = typeinfo_cast<GJGameLevel*>(levels->objectAtIndex(0));
         if (!level) {
             log::error("Failed to parse level.");
+            loadLevelsFailed("", 0);
+            return;
         }
 
         loadFromLevel(level);

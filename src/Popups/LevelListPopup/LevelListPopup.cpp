@@ -90,7 +90,7 @@ bool LevelListPopup::init(const RouletteList& listData) {
 				[this, &listData](auto, bool yesBtn) {
 					if (yesBtn) {
 						auto selectedCount = m_checkedLevelIDs.size();
-						ListManager::removeLevelsFromList(listData.id, m_checkedLevelIDs);
+						ListManager::get()->removeLevelsFromList(listData.id, m_checkedLevelIDs);
 						
 						Notification::create(
 							fmt::format("Deleted {} level{}", selectedCount, selectedCount == 1 ? "" : "s"),

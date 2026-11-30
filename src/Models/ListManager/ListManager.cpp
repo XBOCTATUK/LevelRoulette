@@ -2,6 +2,7 @@
 #include <Geode/utils/file.hpp>
 #include <asp/fs/fs.hpp>
 #include "../../Utils/DifficultyUtils.hpp"
+#include "../../Utils/ReadWriteUtils.hpp"
 #include "../../Events/CurrentListEvent.hpp"
 #include "../../Events/UpdateCurrentListEvent.hpp"
 #include "../../Events/UpdateListScrollEvent.hpp"
@@ -10,144 +11,48 @@
 
 using namespace geode::prelude;
 
-Result<matjson::Value> ListManager::getData() {
-	auto listsPath = Mod::get()->getPersistentDir() / "lists.json";
-
-	if (!listsPath.exists()) {
-		return Ok(matjson::Value::object());
-	}
-
-	auto dataResult = file::readJson(listsPath);
-	if (dataResult.isErr()) return Err(dataResult.unwrapErr());
-
-	return Ok(dataResult.unwrap());
-}
-
-bool ListManager::saveData(const matjson::Value& data, const std::string& fileName) {
-	auto filePath = Mod::get()->getPersistentDir() / fileName;
-
-	auto writeResult = file::writeToJson(filePath, data);
-	if (writeResult.isErr()) {
-		log::error("Failed to save {}: {}", fileName, writeResult.unwrapErr());
-		FLAlertLayer::create(
-			"Error",
-			"Couldn't save your lists. Recent changes may be lost after restarting the game.",
-			"OK"
-		)->show();
-
-		return false;
-	}
-
-	return true;
-}
-
-bool ListManager::load() {
-	if (s_isLoaded) return !s_isBroken;
-	s_isLoaded = true;
-
-	auto dataResult = getData();
-	if (dataResult.isErr()) {
-		markBroken(dataResult.unwrapErr());
-		return false;
-	}
-
-	auto data = dataResult.unwrap();
-	if (!data.isObject()) {
-		markBroken("the root value is not a JSON object");
-		return false;
-	}
-	if (data.size() == 0) return true;
-
-	if (!data.contains("fileVersion") || !data["fileVersion"].isNumber()) {
-		auto now = std::chrono::floor<std::chrono::seconds>(std::chrono::system_clock::now());
-		auto timestamp = fmt::format("{:%Y-%m-%d_%H-%M-%S}", now);
-
-		if (!saveBackup(fmt::format("lists-backup-{}.json", timestamp))) {
-			markBroken("couldn't create a backup before migrating to the new format");
-			return false;
-		}
-
-		migrateData(data);
-		if (!save()) return false;
-
-		return true;
-	}
-
-	auto listsResult = data["lists"].as<std::vector<RouletteList>>();
-	if (listsResult.isErr()) {
-		markBroken(listsResult.unwrapErr());
-		return false;
-	}
-	
-	s_lists.clear();
-	for (const auto& listData : listsResult.unwrap()) {
-		s_lists[listData.id] = listData;
-		s_lastID = listData.id > s_lastID ? listData.id : s_lastID;
-	}
-
-	s_currentListID = data["currentListID"].asInt().unwrapOr(0);
-
-	return true;
-}
-
-bool ListManager::save() {
-	if (s_isBroken) {
-		log::error("Lists weren't saved because the lists file failed to load");
-		return false;
-	}
-
-	std::vector<RouletteList> lists{};
-	lists.reserve(s_lists.size());
-
-	for (const auto& [listID, listData] : s_lists) {
-		lists.push_back(listData);
-	}
-
-	return saveData(matjson::makeObject({
-		{ "fileVersion", 2 },
-		{ "currentListID", s_currentListID },
-		{ "lists", lists }
-	}));
+ListManager* ListManager::get() {
+	static ListManager instance;
+	return &instance;
 }
 
 const std::map<int, RouletteList>& ListManager::getLists() {
 	load();
-	return s_lists;
+	return m_lists;
 }
 
 RouletteList* ListManager::getList(int listID) {
-	load();
+	if (!load()) return nullptr;
 
-	auto listIt = s_lists.find(listID);
-	if (listIt == s_lists.end()) return nullptr;
+	auto it = m_lists.find(listID);
+	if (it == m_lists.end()) return nullptr;
 
-	return &listIt->second;
+	return &it->second;
 }
 
 RouletteList* ListManager::getCurrentList() {
-	load();
-	return getList(s_currentListID);
+	if (!load()) return nullptr;
+	return getList(m_currentListID);
 }
 
 void ListManager::setCurrentList(int listID) {
-	load();
-	s_currentListID = listID;
+	if (!load() || listID < 0 || m_currentListID == listID) return;
+	m_currentListID = listID;
 	
 	CurrentListEvent().send(listID);
 	save();
 }
 
 bool ListManager::isCurrentList(int listID) {
-	return s_currentListID == listID;
+	return m_currentListID == listID;
 }
 
 int ListManager::createList(const std::string& listName) {
-	load();
+	if (!load()) return 0;
 
-	int listID = ++s_lastID;
-
-	s_lists.emplace(
-		listID, RouletteList{listID, listName, {}}
+	int listID = ++m_lastID;
+	m_lists.emplace(
+		listID, RouletteList{ listID, listName, {} }
 	);
 
 	UpdateListScrollEvent().send();
@@ -157,14 +62,14 @@ int ListManager::createList(const std::string& listName) {
 }
 
 void ListManager::renameList(int listID, const std::string& newListName) {
-	if (auto listData = getList(listID)) {
-		listData->name = newListName;
+	if (auto list = getList(listID)) {
+		list->name = newListName;
 
-		save();
 		UpdateListCellEvent(listID).send();
 		if (isCurrentList(listID)) {
 			UpdateCurrentListEvent().send();
 		}
+		save();
 	}
 }
 
@@ -176,17 +81,17 @@ void ListManager::removeLists(std::unordered_set<int> listIDs) {
 	if (listIDs.empty()) return;
 	load();
 
-	auto oldListCount = s_lists.size();
+	auto prevListCount = m_lists.size();
 	for (int listID : listIDs) {
-		if (s_lists.erase(listID) == 0) continue;
+		if (m_lists.erase(listID) == 0) continue;
 
-		if (s_currentListID == listID) {
-			s_currentListID = 0;
+		if (m_currentListID == listID) {
+			m_currentListID = 0;
 			CurrentListEvent().send(0);
 		}
 	}
 
-	if (s_lists.size() == oldListCount) return;
+	if (m_lists.size() == prevListCount) return;
 	
 	UpdateListScrollEvent().send();
 	save();
@@ -196,52 +101,52 @@ void ListManager::addLevelToList(int listID, GJGameLevel* level) {
 	addLevelsToList(listID, { level });
 }
 
-void ListManager::addLevelToList(int listID, const LevelData& levelData) {
-	addLevelsToList(listID, { levelData });
+void ListManager::addLevelToList(int listID, const RouletteLevel& level) {
+	addLevelsToList(listID, { level });
 }
 
 void ListManager::addLevelsToList(int listID, const std::vector<GJGameLevel*>& levels) {
 	if (levels.empty()) return;
 
-	auto listData = getList(listID);
-	if (!listData) {
+	auto list = getList(listID);
+	if (!list) {
 		log::error("List with ID {} not found", listID);
 		return;
 	}
 
-	auto oldLevelCount = listData->levels.size();
+	auto prevLevelCount = list->levels.size();
 	for (const auto& level : levels) {
-		if (!level || std::ranges::contains(listData->levels, level->m_levelID.value(), &LevelData::levelID)) continue;
+		if (!level || std::ranges::contains(list->levels, level->m_levelID.value(), &RouletteLevel::levelID)) continue;
 		
-		auto levelData = LevelData{
-		level->m_levelID.value(), level->m_levelName,
-		level->m_creatorName, Utils::difficultyFromLevel(level)
+		RouletteLevel rouletteLevel{
+			level->m_levelID.value(), level->m_levelName,
+			level->m_creatorName, Utils::difficultyFromLevel(level)
 		};
-		listData->levels.push_back(levelData);
+		list->levels.push_back(rouletteLevel);
 	}
 
-	if (listData->levels.size() == oldLevelCount) return;
+	if (list->levels.size() == prevLevelCount) return;
 
 	notifyLevelsChanged(listID);
 	save();
 }
 
-void ListManager::addLevelsToList(int listID, const std::vector<LevelData>& levels) {
+void ListManager::addLevelsToList(int listID, const std::vector<RouletteLevel>& levels) {
 	if (levels.empty()) return;
 
-	auto listData = getList(listID);
-	if (!listData) {
+	auto list = getList(listID);
+	if (!list) {
 		log::error("List with ID {} not found", listID);
 		return;
 	}
 
-	auto oldLevelCount = listData->levels.size();
-	for (const auto& levelData : levels) {
-		if (std::ranges::contains(listData->levels, levelData.levelID, &LevelData::levelID)) continue;
-		listData->levels.push_back(levelData);
+	auto prevLevelCount = list->levels.size();
+	for (const auto& level : levels) {
+		if (std::ranges::contains(list->levels, level.levelID, &RouletteLevel::levelID)) continue;
+		list->levels.push_back(level);
 	}
 
-	if (listData->levels.size() == oldLevelCount) return;
+	if (list->levels.size() == prevLevelCount) return;
 
 	notifyLevelsChanged(listID);
 	save();
@@ -254,15 +159,15 @@ void ListManager::removeLevelFromList(int listID, int levelID) {
 void ListManager::removeLevelsFromList(int listID, std::unordered_set<int> levelIDs) {
 	if (levelIDs.empty()) return;
 
-	auto listData = getList(listID);
-	if (!listData) {
+	auto list = getList(listID);
+	if (!list) {
 		log::error("List with ID {} not found", listID);
 		return;
 	}
 
 	auto removedCount = std::erase_if(
-		listData->levels, [levelIDs](const auto& levelData) {
-			return levelIDs.contains(levelData.levelID);
+		list->levels, [levelIDs](const auto& level) {
+			return levelIDs.contains(level.levelID);
 		}
 	);
 
@@ -280,7 +185,7 @@ void ListManager::importLists() {
 				.files = { "*.json" },
 			}}
 		}),
-		[](Result<std::optional<asp::fs::Path>> pickResult) {
+		[this](Result<std::optional<asp::fs::Path>> pickResult) {
 			if (pickResult.isErr()) {
 				log::error("Failed to open the file picker: {}", pickResult.unwrapErr());
 
@@ -346,7 +251,7 @@ void ListManager::importLists() {
 			}
 
 			load();
-			if (s_isBroken) {
+			if (m_isBroken) {
 				FLAlertLayer::create(
 					"Error",
 					"Your lists failed to load, so importing is disabled to prevent data loss.",
@@ -356,12 +261,14 @@ void ListManager::importLists() {
 				return;
 			}
 
-			for (auto& listData : lists) {
-				int listID = ++s_lastID;
-				listData.id = listID;
+			for (auto& list : lists) {
+				int listID = ++m_lastID;
+				list.id = listID;
 
-				s_lists[listID] = listData;
+				m_lists[listID] = list;
 			}
+
+			UpdateListScrollEvent().send();
 			
 			if (save()) {
 				Notification::create(
@@ -369,8 +276,6 @@ void ListManager::importLists() {
 					NotificationIcon::Success
 				)->show();
 			}
-
-			UpdateListScrollEvent().send();
 		}
 	);
 }
@@ -382,8 +287,8 @@ void ListManager::exportLists(const std::unordered_set<int>& listIDs) {
 	listsToExport.reserve(listIDs.size());
 
 	for (int listID : listIDs) {
-		if (auto listData = getList(listID)) {
-			listsToExport.push_back(*listData);
+		if (auto list = getList(listID)) {
+			listsToExport.push_back(*list);
 		}
 	}
 
@@ -460,6 +365,79 @@ void ListManager::exportLists(const std::unordered_set<int>& listIDs) {
 	);
 }
 
+bool ListManager::load() {
+	if (m_isLoaded) return !m_isBroken;
+	m_isLoaded = true;
+
+	auto dataResult = Utils::getData("lists.json");
+	if (dataResult.isErr()) {
+		markBroken(dataResult.unwrapErr());
+		return false;
+	}
+
+	auto data = dataResult.unwrap();
+	if (!data.isObject()) {
+		markBroken("the root value is not a JSON object");
+		return false;
+	}
+	if (data.size() == 0) return true;
+
+	auto versionResult = data["fileVersion"].asInt();
+	if (versionResult.isErr()) {
+		auto now = std::chrono::floor<std::chrono::seconds>(std::chrono::system_clock::now());
+		auto timestamp = fmt::format("{:%Y-%m-%d_%H-%M-%S}", now);
+
+		if (!saveBackup(fmt::format("lists-backup-{}.json", timestamp))) {
+			markBroken("couldn't create a backup before migrating to the new format");
+			return false;
+		}
+
+		migrateData(data);
+
+		if (!save()) return false;
+		return true;
+	}
+
+	auto listsResult = data["lists"].as<std::vector<RouletteList>>();
+	if (listsResult.isErr()) {
+		markBroken(listsResult.unwrapErr());
+		return false;
+	}
+	
+	m_lists.clear();
+	for (const auto& list : listsResult.unwrap()) {
+		m_lists[list.id] = list;
+		m_lastID = list.id > m_lastID ? list.id : m_lastID;
+	}
+
+	m_currentListID = data["currentListID"].asInt().unwrapOr(0);
+	if (!m_lists.contains(m_currentListID)) m_currentListID = 0;
+
+	return true;
+}
+
+bool ListManager::save() {
+	if (m_isBroken) {
+		log::error("Lists weren't saved because the lists file failed to load");
+		return false;
+	}
+
+	std::vector<RouletteList> lists{};
+	lists.reserve(m_lists.size());
+
+	for (const auto& [listID, list] : m_lists) {
+		lists.push_back(list);
+	}
+
+	auto data = matjson::makeObject({
+		{ "fileVersion", 2 },
+		{ "currentListID", m_currentListID },
+		{ "lists", lists }
+	});
+
+	return Utils::saveData(data, "lists.json");
+}
+
 bool ListManager::saveBackup(const std::string& backupName) {
     auto listsPath = Mod::get()->getPersistentDir() / "lists.json";
     auto backupPath = Mod::get()->getPersistentDir() / backupName;
@@ -473,39 +451,39 @@ bool ListManager::saveBackup(const std::string& backupName) {
 }
 
 void ListManager::migrateData(const matjson::Value& data) {
-	s_lists.clear();
+	m_lists.clear();
 
 	for (const auto& [listKey, listJson] : data) {
 		if (!listJson.isObject()) continue;
 
-		std::vector<LevelData> levels{};
-		for (const auto& [levelKey, levelJson] : listJson) {
-			if (!levelJson.isObject()) continue;
+		std::vector<RouletteLevel> levels{};
+		for (const auto& [k, levelData] : listJson) {
+			if (!levelData.isObject()) continue;
 
-			auto levelIDResult = levelJson["levelID"].asInt();
-			auto levelNameResult = levelJson["name"].asString();
-			auto creatorNameResult = levelJson["creator"].asString();
-			auto difficultyResult = levelJson["diff"].asString();
+			auto levelIDResult = levelData["levelID"].asInt();
+			auto levelNameResult = levelData["name"].asString();
+			auto creatorNameResult = levelData["creator"].asString();
+			auto difficultyResult = levelData["diff"].asString();
 			if (levelIDResult.isErr() || levelNameResult.isErr() || creatorNameResult.isErr() || difficultyResult.isErr()) continue;
 
-			LevelData levelData{
+			RouletteLevel level{
 				static_cast<int>(levelIDResult.unwrap()),
 				levelNameResult.unwrap(),
 				creatorNameResult.unwrap(),
 				stringToDifficulty(difficultyResult.unwrap())
 			};
 
-			levels.push_back(levelData);
+			levels.push_back(level);
 		}
 
-		RouletteList listData{ ++s_lastID, listKey, levels };
-		s_lists[listData.id] = listData;
+		RouletteList list{ ++m_lastID, listKey, levels };
+		m_lists[list.id] = list;
 	}
 }
 
 void ListManager::markBroken(const std::string& reason) {
 	log::error("Failed to load lists: {}", reason);
-	s_isBroken = true;
+	m_isBroken = true;
 
 	FLAlertLayer::create(
 		"Error",

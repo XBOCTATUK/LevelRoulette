@@ -1,11 +1,11 @@
 #pragma once
 
-#include "LevelData.hpp"
+#include "RouletteLevel.hpp"
 
 struct RouletteList {
 	int id = 0;
 	std::string name;
-	std::vector<LevelData> levels{};
+	std::vector<RouletteLevel> levels{};
 };
 
 template <>
@@ -15,7 +15,7 @@ struct matjson::Serialize<RouletteList> {
 
 		GEODE_UNWRAP_INTO(listData.id, value["id"].asInt());
 		GEODE_UNWRAP_INTO(listData.name, value["name"].asString());
-		GEODE_UNWRAP_INTO(listData.levels, value["levels"].as<std::vector<LevelData>>());
+		GEODE_UNWRAP_INTO(listData.levels, value["levels"].as<std::vector<RouletteLevel>>());
 
 		return geode::Ok(listData);
 	}

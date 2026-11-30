@@ -7,7 +7,7 @@
 using namespace geode::prelude;
 
 namespace TailyUI {
-	FortuneWheel* FortuneWheel::create(const std::vector<LevelData>& levels) {
+	FortuneWheel* FortuneWheel::create(const std::vector<RouletteLevel>& levels) {
 		auto ret = new FortuneWheel();
 		if (ret->init(levels)) {
 			ret->autorelease();
@@ -17,7 +17,7 @@ namespace TailyUI {
 		return nullptr;
 	}
 
-	bool FortuneWheel::init(const std::vector<LevelData>& levels) {
+	bool FortuneWheel::init(const std::vector<RouletteLevel>& levels) {
 		if (!CCNode::init()) return false;
 
 		setContentSize({ 240.0f, 240.0f });
@@ -52,7 +52,7 @@ namespace TailyUI {
 		return true;
 	}
 
-	void FortuneWheel::setLevels(const std::vector<LevelData>& levels) {
+	void FortuneWheel::setLevels(const std::vector<RouletteLevel>& levels) {
 		m_levels = levels;
 		m_drawNode->clear();
 		m_drawNode->setRotation(0.0f);
@@ -174,6 +174,10 @@ namespace TailyUI {
 		schedule(schedule_selector(FortuneWheel::spinUpdate));
 	}
 
+	bool FortuneWheel::isSpinning() {
+		return m_isSpinning;
+	}
+
 	void FortuneWheel::spinUpdate(float dt) {
 		float nextSpeed = m_spinCurrentSpeed * std::exp(-m_spinFriction * dt);
 		float rotationDelta = (m_spinCurrentSpeed - nextSpeed) / m_spinFriction;
@@ -215,11 +219,11 @@ namespace TailyUI {
 		}
 	}
 
-	void FortuneWheel::setSpinCallback(Function<void(const LevelData&)> callback) {
+	void FortuneWheel::setSpinCallback(Function<void(const RouletteLevel&)> callback) {
 		m_spinCallback = std::move(callback);
 	}
 
-	void FortuneWheel::setEndSpinCallback(Function<void(const LevelData&)> callback) {
+	void FortuneWheel::setEndSpinCallback(Function<void(const RouletteLevel&)> callback) {
 		m_endSpinCallback = std::move(callback);
 	}
 }

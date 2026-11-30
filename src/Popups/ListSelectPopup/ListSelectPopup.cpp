@@ -6,7 +6,7 @@
 
 using namespace geode::prelude;
 
-ListSelectPopup* ListSelectPopup::create(const std::vector<LevelData>& levelsToAdd) {
+ListSelectPopup* ListSelectPopup::create(const std::vector<RouletteLevel>& levelsToAdd) {
 	auto ret = new ListSelectPopup();
 	if (ret->init(levelsToAdd)) {
 		ret->autorelease();
@@ -16,7 +16,7 @@ ListSelectPopup* ListSelectPopup::create(const std::vector<LevelData>& levelsToA
 	return nullptr;
 }
 
-bool ListSelectPopup::init(const std::vector<LevelData>& levelsToAdd) {
+bool ListSelectPopup::init(const std::vector<RouletteLevel>& levelsToAdd) {
 	if (!Popup::init(400.0f, 280.0f)) return false;
 
 	setTitle("Select a List");
@@ -77,7 +77,7 @@ bool ListSelectPopup::init(const std::vector<LevelData>& levelsToAdd) {
 			auto inputPopup = InputPopup::create(
 				"Create a list", "", "Create",
 				[](std::string listName) {
-					ListManager::createList(listName);
+					ListManager::get()->createList(listName);
 
 					Notification::create(
 						"List created",
@@ -99,7 +99,7 @@ bool ListSelectPopup::init(const std::vector<LevelData>& levelsToAdd) {
 
 	m_importBtn = CCMenuItemExt::createSpriteExtra(
 		importBtnSpr, [this](auto) {
-			ListManager::importLists();
+			ListManager::get()->importLists();
 		}
 	);
 	m_importBtn->setID("import-button");
@@ -122,7 +122,7 @@ bool ListSelectPopup::init(const std::vector<LevelData>& levelsToAdd) {
 				return;
 			}
 
-			ListManager::exportLists(m_checkedListIDs);
+			ListManager::get()->exportLists(m_checkedListIDs);
 		}
 	);
 	m_exportBtn->setID("export-button");
@@ -152,7 +152,7 @@ bool ListSelectPopup::init(const std::vector<LevelData>& levelsToAdd) {
 				[this](auto, bool yesBtn) {
 					if (yesBtn) {
 						auto selectedCount = m_checkedListIDs.size();
-						ListManager::removeLists(m_checkedListIDs);
+						ListManager::get()->removeLists(m_checkedListIDs);
 
 						Notification::create(
 							fmt::format("Deleted {} list{}", selectedCount, selectedCount == 1 ? "" : "s"),
@@ -207,11 +207,11 @@ bool ListSelectPopup::init(const std::vector<LevelData>& levelsToAdd) {
 	return true;
 }
 
-void ListSelectPopup::loadLists(const std::vector<LevelData>& levelsToAdd) {
+void ListSelectPopup::loadLists(const std::vector<RouletteLevel>& levelsToAdd) {
 	m_listScroll->m_contentLayer->removeAllChildren();
 	m_checkedListIDs.clear();
 
-	const auto& lists = ListManager::getLists();
+	const auto& lists = ListManager::get()->getLists();
 	if (lists.empty()) {
 		m_noListsLabel->setVisible(true);
 		return;
@@ -219,9 +219,9 @@ void ListSelectPopup::loadLists(const std::vector<LevelData>& levelsToAdd) {
 
 	m_noListsLabel->setVisible(false);
 
-	for (const auto& [listID, listData] : lists) {
+	for (const auto& [listID, list] : lists) {
 		auto listCell = RouletteListCell::create(
-			listData, m_listScroll->getContentWidth() - 20.0f, levelsToAdd
+			list, m_listScroll->getContentWidth() - 20.0f, levelsToAdd
 		);
 		listCell->setCheckCallback(
 			[this](int listID, bool checked) {

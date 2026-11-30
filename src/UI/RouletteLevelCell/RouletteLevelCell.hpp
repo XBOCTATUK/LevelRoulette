@@ -1,11 +1,11 @@
 #pragma once
 
-#include "../../Models/LevelData.hpp"
+#include "../../Models/RouletteLevel.hpp"
 
 namespace TailyUI {
 	class RouletteLevelCell : public cocos2d::CCNode {
 	public:
-		static RouletteLevelCell* create(const LevelData& levelData, float width, bool showButtons = false);
+		static RouletteLevelCell* create(const RouletteLevel& level, float width, bool showButtons = false);
 		void setCheckCallback(geode::Function<void(int levelID, bool checked)> checkCallback);
 		
 	protected:
@@ -19,6 +19,6 @@ namespace TailyUI {
 		CCMenuItemToggler* m_checkToggler = nullptr;
 		cocos2d::CCMenu* m_btnMenu = nullptr;
 		
-		bool init(const LevelData& levelData, float width, bool showButtons);
+		bool init(const RouletteLevel& level, float width, bool showButtons);
 	};
 }

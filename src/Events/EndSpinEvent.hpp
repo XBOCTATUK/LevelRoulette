@@ -1,8 +1,8 @@
 #pragma once
 
-#include "../Models/LevelData.hpp"
+#include "../Models/RouletteLevel.hpp"
 
-class EndSpinEvent : public geode::Event<EndSpinEvent, bool(const LevelData&)> {
+class EndSpinEvent : public geode::Event<EndSpinEvent, bool(const RouletteLevel&)> {
 public:
     using Event::Event;
 };
